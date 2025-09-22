@@ -4,7 +4,7 @@ import 'package:myapp/registration_screen.dart';
 import 'package:myapp/forgot_password_screen.dart';
 import 'package:myapp/student_dashboard_screen.dart';
 import 'package:myapp/faculty_dashboard_screen.dart';
-import 'package:myapp/services/api_service.dart';
+// import 'package:myapp/services/api_service.dart';
 
 enum UserType { student, faculty }
 
@@ -21,13 +21,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   UserType _userType = UserType.student;
-  final ApiService _apiService = ApiService();
+  // final ApiService _apiService = ApiService();
 
   void _login() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
+    // --- Backend logic commented out for UI testing ---
+    /*
     setState(() {
       _isLoading = true;
     });
@@ -68,6 +70,30 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       }
+    }
+    */
+
+    // --- Direct navigation for UI testing ---
+    setState(() {
+      _isLoading = true;
+    });
+
+    // Simulate a small delay
+    await Future.delayed(const Duration(seconds: 1));
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => _userType == UserType.student
+              ? const StudentDashboardScreen(token: 'dummy_token_for_student')
+              : const FacultyDashboardScreen(token: 'dummy_token_for_faculty'),
+        ),
+      );
     }
   }
 
