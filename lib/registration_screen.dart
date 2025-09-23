@@ -13,31 +13,48 @@ class RegistrationScreen extends StatefulWidget {
   State<RegistrationScreen> createState() => _RegistrationScreenState();
 }
 
+enum UserRole { student, faculty }
+
 class _RegistrationScreenState extends State<RegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _firstNameController = TextEditingController();
-  final _lastNameController = TextEditingController();
-  final _usernameController = TextEditingController();
+  UserRole _selectedRole = UserRole.student;
+
+  // Common fields
+  final _fullNameController = TextEditingController();
   final _dobController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _mobileController = TextEditingController();
+  final _usernameController = TextEditingController();
+
+  // Student fields
   final _addressController = TextEditingController();
-  final _emailOtpController = TextEditingController();
-
-  bool _isLoading = false;
-  bool _isEmailOtpSent = false;
-
   String? _selectedCaste;
   String? _selectedDegree;
   String? _selectedBranch;
-
   File? _marksheetFile;
   File? _idProofFile;
   File? _photoFile;
   File? _casteCertificateFile;
   File? _incomeCertificateFile;
   File? _nclCertificateFile;
+
+  // Faculty fields
+  final _employeeIdController = TextEditingController();
+  final _departmentController = TextEditingController();
+  final _designationController = TextEditingController();
+  final _subjectSpecializationController = TextEditingController();
+  final _universityController = TextEditingController();
+  final _yearOfPassingController = TextEditingController();
+  final _experienceController = TextEditingController();
+  final _publicationsController = TextEditingController();
+  File? _appointmentLetterFile;
+  File? _highestQualificationCertificateFile;
+
+  final _emailOtpController = TextEditingController();
+
+  bool _isLoading = false;
+  bool _isEmailOtpSent = false;
 
   final ImagePicker _picker = ImagePicker();
   final ApiService _apiService = ApiService();
@@ -98,78 +115,131 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   void _submitRegistration() async {
     if (_formKey.currentState!.validate()) {
-      if (_marksheetFile == null ||
-          _idProofFile == null ||
-          _photoFile == null) {
+      if (_selectedRole == UserRole.student) {
+        _submitStudentRegistration();
+      } else {
+        _submitFacultyRegistration();
+      }
+    }
+  }
+
+  void _submitStudentRegistration() async {
+    if (_marksheetFile == null || _idProofFile == null || _photoFile == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please upload all required documents.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    final result = await _apiService.register(
+      firstName: _fullNameController.text.split(' ')[0],
+      lastName: _fullNameController.text.split(' ').length > 1
+          ? _fullNameController.text.split(' ')[1]
+          : "",
+      dob: _dobController.text,
+      address: _addressController.text,
+      phoneNumber: _mobileController.text,
+      username: _usernameController.text,
+      email: _emailController.text,
+      password: _passwordController.text,
+      stream: _selectedDegree ?? "",
+      field: _selectedBranch ?? "",
+      caste: _selectedCaste ?? "",
+      marksheet: _marksheetFile!,
+      identityProof: _idProofFile!,
+      photo: _photoFile!,
+      incomeCertificate: _incomeCertificateFile,
+      casteCertificate: _casteCertificateFile,
+      nclCertificate: _nclCertificateFile,
+    );
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (result['success'] == true) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Please upload all required documents.'),
+            content: Text('Registration successful! Please login.'),
           ),
         );
-        return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+        );
       }
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Registration failed: ${result['error']}')),
+        );
+      }
+    }
+  }
 
-      setState(() {
-        _isLoading = true;
-      });
-
-      final result = await _apiService.register(
-        firstName: _firstNameController.text,
-        lastName: _lastNameController.text,
-        dob: _dobController.text,
-        address: _addressController.text,
-        phoneNumber: _mobileController.text,
-        username: _usernameController.text,
-        email: _emailController.text,
-        password: _passwordController.text,
-        stream: _selectedDegree ?? "",
-        field: _selectedBranch ?? "",
-        caste: _selectedCaste ?? "",
-        marksheet: _marksheetFile!,
-        identityProof: _idProofFile!,
-        photo: _photoFile!,
-        incomeCertificate: _incomeCertificateFile,
-        casteCertificate: _casteCertificateFile,
-        nclCertificate: _nclCertificateFile,
+  void _submitFacultyRegistration() async {
+    if (_idProofFile == null ||
+        _appointmentLetterFile == null ||
+        _highestQualificationCertificateFile == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please upload all required documents.'),
+        ),
       );
+      return;
+    }
+    setState(() {
+      _isLoading = true;
+    });
 
-      setState(() {
-        _isLoading = false;
-      });
+    // TODO: Implement faculty registration API call in ApiService
+    // For now, we'll just simulate a successful registration
+    await Future.delayed(const Duration(seconds: 2));
 
-      if (result['success'] == true) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Registration successful! Please login.'),
-            ),
-          );
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const LoginScreen()),
-          );
-        }
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Registration failed: ${result['error']}')),
-          );
-        }
-      }
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Faculty registration submitted for admin approval. You will be notified upon activation.'),
+        ),
+      );
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
     }
   }
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _usernameController.dispose();
+    _fullNameController.dispose();
     _dobController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _mobileController.dispose();
     _addressController.dispose();
     _emailOtpController.dispose();
+    _employeeIdController.dispose();
+    _departmentController.dispose();
+    _designationController.dispose();
+    _subjectSpecializationController.dispose();
+    _universityController.dispose();
+    _yearOfPassingController.dispose();
+    _experienceController.dispose();
+    _publicationsController.dispose();
+    _usernameController.dispose();
+
     super.dispose();
   }
 
@@ -205,8 +275,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     children: [
                       Text(
                         'Create Your Account',
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: Theme.of(context).colorScheme.primary,
                             ),
@@ -218,254 +287,42 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         style: Theme.of(context).textTheme.titleMedium,
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 32.0),
-                      TextFormField(
-                        controller: _firstNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'First Name',
-                        ),
-                        validator: (value) => value!.isEmpty
-                            ? 'Please enter your first name'
-                            : null,
-                      ),
-                      TextFormField(
-                        controller: _lastNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Last Name',
-                        ),
-                        validator: (value) => value!.isEmpty
-                            ? 'Please enter your last name'
-                            : null,
-                      ),
-                      TextFormField(
-                        controller: _usernameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Username',
-                        ),
-                        validator: (value) => value!.isEmpty
-                            ? 'Please enter your username'
-                            : null,
-                      ),
-                      TextFormField(
-                        controller: _dobController,
-                        decoration: const InputDecoration(
-                          labelText: 'Date of Birth (YYYY-MM-DD)',
-                        ),
-                        onTap: () async {
-                          FocusScope.of(context).requestFocus(FocusNode());
-                          DateTime? picked = await showDatePicker(
-                            context: context,
-                            initialDate: DateTime.now(),
-                            firstDate: DateTime(1900),
-                            lastDate: DateTime.now(),
-                          );
-                          if (picked != null) {
-                            _dobController.text =
-                                "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
-                          }
-                        },
-                        validator: (value) => value!.isEmpty
-                            ? 'Please enter your date of birth'
-                            : null,
-                      ),
-                      TextFormField(
-                        controller: _emailController,
-                        decoration: const InputDecoration(labelText: 'Email'),
-                        validator: (value) =>
-                            value!.isEmpty ? 'Please enter your email' : null,
-                      ),
-                      if (!_isEmailOtpSent)
-                        ElevatedButton(
-                          onPressed: _sendEmailOtp,
-                          child: const Text('Send Email OTP'),
-                        ),
-                      if (_isEmailOtpSent)
-                        TextFormField(
-                          controller: _emailOtpController,
-                          decoration: const InputDecoration(
-                            labelText: 'Email OTP',
-                          ),
-                          validator: (value) => value!.isEmpty
-                              ? 'Please enter the email OTP'
-                              : null,
-                        ),
-                      IntlPhoneField(
-                        controller: _mobileController,
-                        decoration: const InputDecoration(
-                          labelText: 'Mobile Number',
-                          border: OutlineInputBorder(borderSide: BorderSide()),
-                        ),
-                        initialCountryCode: 'IN',
-                        validator: (phoneNumber) {
-                          if (phoneNumber == null ||
-                              phoneNumber.number.isEmpty) {
-                            return 'Please enter your mobile number';
-                          }
-                          return null;
-                        },
-                      ),
-                      TextFormField(
-                        controller: _addressController,
-                        decoration: const InputDecoration(labelText: 'Address'),
-                        validator: (value) =>
-                            value!.isEmpty ? 'Please enter your address' : null,
-                      ),
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedCaste,
-                        decoration: const InputDecoration(
-                          labelText: 'Caste Category',
-                        ),
-                        items: ['General', 'SEBC', 'ST', 'SC'].map((
-                          String value,
-                        ) {
-                          return DropdownMenuItem<String>(
-                            value: value,
-                            child: Text(value),
-                          );
-                        }).toList(),
-                        onChanged: (newValue) {
+                      const SizedBox(height: 24.0),
+                      SegmentedButton<UserRole>(
+                        segments: const <ButtonSegment<UserRole>>[
+                          ButtonSegment<UserRole>(
+                              value: UserRole.student,
+                              label: Text('Student'),
+                              icon: Icon(Icons.school)),
+                          ButtonSegment<UserRole>(
+                              value: UserRole.faculty,
+                              label: Text('Faculty'),
+                              icon: Icon(Icons.person)),
+                        ],
+                        selected: <UserRole>{_selectedRole},
+                        onSelectionChanged: (Set<UserRole> newSelection) {
                           setState(() {
-                            _selectedCaste = newValue;
+                            _selectedRole = newSelection.first;
                           });
                         },
-                        validator: (value) =>
-                            value == null ? 'Please select your caste' : null,
                       ),
-
-                      if (['SEBC', 'ST', 'SC'].contains(_selectedCaste)) ...[
-                        ElevatedButton.icon(
-                          onPressed: () => _pickFile(
-                            (file) => _incomeCertificateFile = file,
-                          ),
-                          icon: const Icon(Icons.upload_file),
-                          label: Text(
-                            _incomeCertificateFile?.path.split('/').last ??
-                                'Upload Income Certificate',
-                          ),
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: () =>
-                              _pickFile((file) => _casteCertificateFile = file),
-                          icon: const Icon(Icons.upload_file),
-                          label: Text(
-                            _casteCertificateFile?.path.split('/').last ??
-                                'Upload Caste Certificate',
-                          ),
-                        ),
-                      ],
-                      if (_selectedCaste == 'SEBC')
-                        ElevatedButton.icon(
-                          onPressed: () =>
-                              _pickFile((file) => _nclCertificateFile = file),
-                          icon: const Icon(Icons.upload_file),
-                          label: Text(
-                            _nclCertificateFile?.path.split('/').last ??
-                                'Upload NCL Certificate',
-                          ),
-                        ),
-                      ElevatedButton.icon(
-                        onPressed: () =>
-                            _pickFile((file) => _marksheetFile = file),
-                        icon: const Icon(Icons.upload_file),
-                        label: Text(
-                          _marksheetFile?.path.split('/').last ??
-                              'Upload Marksheet (Required)',
-                        ),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () =>
-                            _pickFile((file) => _idProofFile = file),
-                        icon: const Icon(Icons.upload_file),
-                        label: Text(
-                          _idProofFile?.path.split('/').last ??
-                              'Upload ID Proof (Required)',
-                        ),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () =>
-                            _pickImage((file) => _photoFile = file),
-                        icon: const Icon(Icons.upload_file),
-                        label: Text(
-                          _photoFile?.path.split('/').last ??
-                              'Upload Photo (Required)',
-                        ),
-                      ),
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedDegree,
-                        decoration: const InputDecoration(
-                          labelText: 'Select Degree',
-                        ),
-                        items:
-                            const [
-                              'Bachelor of Engineering',
-                              'Medical',
-                              'Pharmacy',
-                              'Diploma',
-                              'BCA',
-                              'Management',
-                            ].map((String value) {
-                              return DropdownMenuItem<String>(
-                                value: value,
-                                child: Text(value),
-                              );
-                            }).toList(),
-                        onChanged: (newValue) {
-                          setState(() {
-                            _selectedDegree = newValue;
-                            _selectedBranch = null;
-                          });
-                        },
-                        validator: (value) =>
-                            value == null ? 'Please select a degree' : null,
-                      ),
-                      if (_selectedDegree != null)
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          initialValue: _selectedBranch,
-                          decoration: const InputDecoration(
-                            labelText: 'Select Branch',
-                          ),
-                          items: (_getBranchesForDegree(_selectedDegree!)).map((
-                            String value,
-                          ) {
-                            return DropdownMenuItem<String>(
-                              value: value,
-                              child: Text(
-                                value,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (newValue) {
-                            setState(() {
-                              _selectedBranch = newValue;
-                            });
-                          },
-                          validator: (value) =>
-                              value == null ? 'Please select a branch' : null,
-                        ),
-                      TextFormField(
-                        controller: _passwordController,
-                        decoration: const InputDecoration(
-                          labelText: 'Password',
-                        ),
-                        obscureText: true,
-                        validator: (value) =>
-                            value!.isEmpty ? 'Please create a password' : null,
-                      ),
+                      const SizedBox(height: 24.0),
+                      ..._buildCommonFields(),
+                      if (_selectedRole == UserRole.student)
+                        ..._buildStudentFields()
+                      else
+                        ..._buildFacultyFields(),
                       const SizedBox(height: 24.0),
                       _isLoading
                           ? const Center(child: CircularProgressIndicator())
                           : ElevatedButton(
                               onPressed: _submitRegistration,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.primary,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16.0,
-                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16.0),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8.0),
                                 ),
@@ -478,8 +335,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           Navigator.pushReplacement(
                             context,
                             PageRouteBuilder(
-                              pageBuilder: (context, animation1, animation2) =>
-                                  const LoginScreen(),
+                              pageBuilder:
+                                  (context, animation1, animation2) =>
+                                      const LoginScreen(),
                               transitionDuration: Duration.zero,
                             ),
                           );
@@ -495,6 +353,297 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildCommonFields() {
+    return [
+      TextFormField(
+        controller: _fullNameController,
+        decoration: const InputDecoration(
+          labelText: 'Full Name',
+        ),
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your full name' : null,
+      ),
+      TextFormField(
+        controller: _usernameController,
+        decoration: const InputDecoration(
+          labelText: 'Username',
+        ),
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your username' : null,
+      ),
+      TextFormField(
+        controller: _dobController,
+        decoration: const InputDecoration(
+          labelText: 'Date of Birth (YYYY-MM-DD)',
+        ),
+        onTap: () async {
+          FocusScope.of(context).requestFocus(FocusNode());
+          DateTime? picked = await showDatePicker(
+            context: context,
+            initialDate: DateTime.now(),
+            firstDate: DateTime(1900),
+            lastDate: DateTime.now(),
+          );
+          if (picked != null) {
+            _dobController.text =
+                "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
+          }
+        },
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your date of birth' : null,
+      ),
+      TextFormField(
+        controller: _emailController,
+        decoration: const InputDecoration(labelText: 'Email'),
+        validator: (value) => value!.isEmpty ? 'Please enter your email' : null,
+      ),
+      if (!_isEmailOtpSent)
+        ElevatedButton(
+          onPressed: _sendEmailOtp,
+          child: const Text('Send Email OTP'),
+        ),
+      if (_isEmailOtpSent)
+        TextFormField(
+          controller: _emailOtpController,
+          decoration: const InputDecoration(
+            labelText: 'Email OTP',
+          ),
+          validator: (value) =>
+              value!.isEmpty ? 'Please enter the email OTP' : null,
+        ),
+      IntlPhoneField(
+        controller: _mobileController,
+        decoration: const InputDecoration(
+          labelText: 'Mobile Number',
+          border: OutlineInputBorder(borderSide: BorderSide()),
+        ),
+        initialCountryCode: 'IN',
+        validator: (phoneNumber) {
+          if (phoneNumber == null || phoneNumber.number.isEmpty) {
+            return 'Please enter your mobile number';
+          }
+          return null;
+        },
+      ),
+      TextFormField(
+        controller: _passwordController,
+        decoration: const InputDecoration(
+          labelText: 'Password',
+        ),
+        obscureText: true,
+        validator: (value) =>
+            value!.isEmpty ? 'Please create a password' : null,
+      ),
+    ];
+  }
+
+  List<Widget> _buildStudentFields() {
+    return [
+      TextFormField(
+        controller: _addressController,
+        decoration: const InputDecoration(labelText: 'Address'),
+        validator: (value) => value!.isEmpty ? 'Please enter your address' : null,
+      ),
+      DropdownButtonFormField<String>(
+        initialValue: _selectedCaste,
+        decoration: const InputDecoration(
+          labelText: 'Caste Category',
+        ),
+        items: ['General', 'SEBC', 'ST', 'SC'].map((
+          String value,
+        ) {
+          return DropdownMenuItem<String>(
+            value: value,
+            child: Text(value),
+          );
+        }).toList(),
+        onChanged: (newValue) {
+          setState(() {
+            _selectedCaste = newValue;
+          });
+        },
+        validator: (value) => value == null ? 'Please select your caste' : null,
+      ),
+      if (['SEBC', 'ST', 'SC'].contains(_selectedCaste)) ...[
+        ElevatedButton.icon(
+          onPressed: () => _pickFile(
+            (file) => _incomeCertificateFile = file,
+          ),
+          icon: const Icon(Icons.upload_file),
+          label: Text(
+            _incomeCertificateFile?.path.split('/').last ??
+                'Upload Income Certificate',
+          ),
+        ),
+        ElevatedButton.icon(
+          onPressed: () => _pickFile((file) => _casteCertificateFile = file),
+          icon: const Icon(Icons.upload_file),
+          label: Text(
+            _casteCertificateFile?.path.split('/').last ??
+                'Upload Caste Certificate',
+          ),
+        ),
+      ],
+      if (_selectedCaste == 'SEBC')
+        ElevatedButton.icon(
+          onPressed: () => _pickFile((file) => _nclCertificateFile = file),
+          icon: const Icon(Icons.upload_file),
+          label: Text(
+            _nclCertificateFile?.path.split('/').last ??
+                'Upload NCL Certificate',
+          ),
+        ),
+      ElevatedButton.icon(
+        onPressed: () => _pickFile((file) => _marksheetFile = file),
+        icon: const Icon(Icons.upload_file),
+        label: Text(
+          _marksheetFile?.path.split('/').last ?? 'Upload Marksheet (Required)',
+        ),
+      ),
+      ElevatedButton.icon(
+        onPressed: () => _pickFile((file) => _idProofFile = file),
+        icon: const Icon(Icons.upload_file),
+        label: Text(
+          _idProofFile?.path.split('/').last ?? 'Upload ID Proof (Required)',
+        ),
+      ),
+      ElevatedButton.icon(
+        onPressed: () => _pickImage((file) => _photoFile = file),
+        icon: const Icon(Icons.upload_file),
+        label: Text(
+          _photoFile?.path.split('/').last ?? 'Upload Photo (Required)',
+        ),
+      ),
+      DropdownButtonFormField<String>(
+        initialValue: _selectedDegree,
+        decoration: const InputDecoration(
+          labelText: 'Select Degree',
+        ),
+        items: const [
+          'Bachelor of Engineering',
+          'Medical',
+          'Pharmacy',
+          'Diploma',
+          'BCA',
+          'Management',
+        ].map((String value) {
+          return DropdownMenuItem<String>(
+            value: value,
+            child: Text(value),
+          );
+        }).toList(),
+        onChanged: (newValue) {
+          setState(() {
+            _selectedDegree = newValue;
+            _selectedBranch = null;
+          });
+        },
+        validator: (value) => value == null ? 'Please select a degree' : null,
+      ),
+      if (_selectedDegree != null)
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          initialValue: _selectedBranch,
+          decoration: const InputDecoration(
+            labelText: 'Select Branch',
+          ),
+          items: (_getBranchesForDegree(_selectedDegree!)).map((
+            String value,
+          ) {
+            return DropdownMenuItem<String>(
+              value: value,
+              child: Text(
+                value,
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          }).toList(),
+          onChanged: (newValue) {
+            setState(() {
+              _selectedBranch = newValue;
+            });
+          },
+          validator: (value) => value == null ? 'Please select a branch' : null,
+        ),
+    ];
+  }
+
+  List<Widget> _buildFacultyFields() {
+    return [
+      TextFormField(
+        controller: _employeeIdController,
+        decoration: const InputDecoration(labelText: 'Faculty/Employee ID'),
+        validator: (value) => value!.isEmpty ? 'Please enter your ID' : null,
+      ),
+      TextFormField(
+        controller: _departmentController,
+        decoration: const InputDecoration(labelText: 'Department'),
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your department' : null,
+      ),
+      TextFormField(
+        controller: _designationController,
+        decoration: const InputDecoration(labelText: 'Designation'),
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your designation' : null,
+      ),
+      TextFormField(
+        controller: _subjectSpecializationController,
+        decoration: const InputDecoration(labelText: 'Subject Specialization'),
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your specialization' : null,
+      ),
+      TextFormField(
+        controller: _universityController,
+        decoration: const InputDecoration(labelText: 'University'),
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your university' : null,
+      ),
+      TextFormField(
+        controller: _yearOfPassingController,
+        decoration: const InputDecoration(labelText: 'Year of Passing'),
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your year of passing' : null,
+      ),
+      TextFormField(
+        controller: _experienceController,
+        decoration:
+            const InputDecoration(labelText: 'Teaching/Industry Experience'),
+        validator: (value) =>
+            value!.isEmpty ? 'Please enter your experience' : null,
+      ),
+      TextFormField(
+        controller: _publicationsController,
+        decoration:
+            const InputDecoration(labelText: 'Research/Publications (Optional)'),
+      ),
+      ElevatedButton.icon(
+        onPressed: () => _pickFile((file) => _idProofFile = file),
+        icon: const Icon(Icons.upload_file),
+        label: Text(
+          _idProofFile?.path.split('/').last ?? 'Upload ID Proof (Required)',
+        ),
+      ),
+      ElevatedButton.icon(
+        onPressed: () => _pickFile((file) => _appointmentLetterFile = file),
+        icon: const Icon(Icons.upload_file),
+        label: Text(
+          _appointmentLetterFile?.path.split('/').last ??
+              'Upload Appointment/Offer Letter (Required)',
+        ),
+      ),
+      ElevatedButton.icon(
+        onPressed: () =>
+            _pickFile((file) => _highestQualificationCertificateFile = file),
+        icon: const Icon(Icons.upload_file),
+        label: Text(
+          _highestQualificationCertificateFile?.path.split('/').last ??
+              'Upload Highest Qualification Certificate (Required)',
+        ),
+      ),
+    ];
   }
 
   List<String> _getBranchesForDegree(String degree) {

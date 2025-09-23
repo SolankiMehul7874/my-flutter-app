@@ -1,10 +1,11 @@
 class Applicant {
   final String id;
-  String firstName;
-  String lastName;
-  String email;
-  String status; // Pending, Approved, Rejected
+  final String firstName;
+  final String lastName;
+  final String email;
+  String status;
   final String avatarUrl;
+  final String enrollmentNo; // Added enrollment number
 
   Applicant({
     required this.id,
@@ -13,6 +14,7 @@ class Applicant {
     required this.email,
     required this.status,
     required this.avatarUrl,
+    this.enrollmentNo = 'N/A', // Default value
   });
 
   String get fullName => '$firstName $lastName';

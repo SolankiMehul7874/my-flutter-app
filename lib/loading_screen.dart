@@ -38,18 +38,10 @@ class _LoadingScreenState extends State<LoadingScreen> {
           ),
         ),
         child: const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
-              SizedBox(height: 20.0),
-              Text(
-                'Loading...',
-                style: TextStyle(fontSize: 24.0, color: Colors.white),
-              ),
-            ],
+          child: Icon(
+            Icons.school,
+            size: 100.0,
+            color: Colors.white,
           ),
         ),
       ),

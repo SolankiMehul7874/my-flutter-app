@@ -39,7 +39,7 @@ class MyApp extends StatelessWidget {
                   seedColor: const Color(0xFF000080), // Navy Blue
                   brightness: Brightness.light,
                 ).copyWith(
-                  secondary: Colors.orange, // Accent color
+                  secondary: const Color.fromARGB(255, 213, 185, 149), // Accent color
                 ),
             useMaterial3: true,
             textTheme: ThemeData.light().textTheme,
